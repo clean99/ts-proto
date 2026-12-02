@@ -1,5 +1,7 @@
 import { maybeSnakeToCamel, camelCaseGrpc, camelToSnake } from "../src/case";
-import { Options, optionsFromParameter } from "../src/options";
+import { optionsFromParameter } from "../src/options";
+import { loadSync, ServiceDefinition } from "@grpc/proto-loader";
+import { join } from "path";
 import { getFieldJsonName, getFieldName } from "../src/utils";
 
 const keys = optionsFromParameter("snakeToCamel=keys");
@@ -84,22 +86,76 @@ describe("case", () => {
   });
 
   describe("getFieldName", () => {
+    it.each(["true", "client", "server"])("keeps numeric underscores with nestJs=%s", (nestJs) => {
+      const options = optionsFromParameter(`nestJs=${nestJs}`);
+      for (const [name, expected] of [
+        ["message_test_30_100", "messageTest_30_100"],
+        ["message_test", "messageTest"],
+        ["message_30_test", "message_30Test"],
+        ["message__30", "message__30"],
+        ["display_nameI18n", "displayNameI18n"],
+      ]) {
+        expect(getFieldName({ name, jsonName: "" }, options)).toBe(expected);
+      }
+    });
+
+    it.each([
+      ["", "messageTest30100"],
+      ["nestJs=false", "messageTest30100"],
+      ["nestJs=true,snakeToCamel=false", "message_test_30_100"],
+      ["nestJs=true,snakeToCamel=json", "message_test_30_100"],
+      ["nestJs=true,snakeToCamel=keys", "messageTest_30_100"],
+      ["nestJs=true,useJsonName=true", "customName"],
+      ["nestJs=true,useJsonName=true,snakeToCamel=false", "customName"],
+    ])("respects field naming options %s", (parameter, expected) => {
+      expect(
+        getFieldName({ name: "message_test_30_100", jsonName: "customName" }, optionsFromParameter(parameter)),
+      ).toBe(expected);
+    });
+
+    it("chooses response keys that survive proto-loader serialization", () => {
+      const service = loadSync(join(__dirname, "../integration/nestjs-field-names/field-names.proto"))[
+        "hello.HelloService"
+      ] as ServiceDefinition;
+      const options = optionsFromParameter("nestJs=true");
+      const response = {
+        [getFieldName({ name: "message_test_30_100", jsonName: "messageTest30100" }, options)]: "numeric",
+        [getFieldName({ name: "message_test", jsonName: "messageTest" }, options)]: "ordinary",
+      };
+      const method = service.TestUnary;
+      expect(method.responseDeserialize(method.responseSerialize(response))).toEqual({
+        messageTest_30_100: "numeric",
+        messageTest: "ordinary",
+      });
+    });
+
+    it("does not change JSON or non-field naming with nestJs", () => {
+      const options = optionsFromParameter("nestJs=true");
+      expect(getFieldJsonName({ name: "message_test_30_100", jsonName: "messageTest30100" }, options)).toBe(
+        "messageTest30100",
+      );
+      expect(maybeSnakeToCamel("Message_30", options)).toBe("Message30");
+    });
+
     it("keeps snake case when snakeToCamel and useJsonName are off", () => {
       expect(
-        getFieldName({ name: "null_value", jsonName: "nullValue" }, { snakeToCamel: [], useJsonName: false }),
+        getFieldName({ name: "null_value", jsonName: "nullValue" }, optionsFromParameter("snakeToCamel=false")),
       ).toBe("null_value");
     });
 
     it('camelCases keys when "snakeToCamel" includes keys', () => {
       expect(
-        getFieldName({ name: "null_value", jsonName: "nullValue" }, { snakeToCamel: ["keys"], useJsonName: false }),
+        getFieldName({ name: "null_value", jsonName: "nullValue" }, optionsFromParameter("snakeToCamel=keys")),
       ).toBe("nullValue");
     });
 
     it('uses jsonName when "useJsonName" is set, even if snakeToCamel is off', () => {
-      expect(getFieldName({ name: "null_value", jsonName: "nullValue" }, { snakeToCamel: [], useJsonName: true })).toBe(
-        "nullValue",
-      );
+      expect(
+        getFieldName(
+          { name: "null_value", jsonName: "nullValue" },
+          optionsFromParameter("snakeToCamel=false,useJsonName=true"),
+        ),
+      ).toBe("nullValue");
     });
   });
 });

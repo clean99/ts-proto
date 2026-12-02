@@ -1,0 +1,1 @@
+nestJs=true,oneof=unions,outputEncodeMethods=true,outputJsonMethods=true,outputPartialMethods=true

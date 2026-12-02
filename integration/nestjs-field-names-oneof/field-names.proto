@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+message Choice {
+  oneof choice_30 {
+    string message_test_30_100 = 1;
+    string message_test = 2;
+  }
+}

@@ -3,18 +3,22 @@ import { camelCase as camelCaseAnything } from "case-anything";
 import { Options } from "./options";
 
 /** Converts `key` to TS/JS camel-case idiom, unless overridden not to. */
-export function maybeSnakeToCamel(key: string, options: Pick<Options, "snakeToCamel">): string {
+export function maybeSnakeToCamel(
+  key: string,
+  options: Pick<Options, "snakeToCamel">,
+  preserveNumericUnderscores: boolean = false,
+): string {
   if (options.snakeToCamel.includes("keys") && key.includes("_")) {
-    return snakeToCamel(key);
+    return snakeToCamel(key, preserveNumericUnderscores);
   } else {
     return key;
   }
 }
 
-export function snakeToCamel(s: string): string {
+export function snakeToCamel(s: string, preserveNumericUnderscores: boolean = false): string {
   const hasLowerCase = !!s.match(/[a-z]/);
   return s
-    .split("_")
+    .split(preserveNumericUnderscores ? /_+(?![_0-9])/ : "_")
     .map((word, i) => {
       // If the word is already mixed case, leave the existing case as-is
       word = hasLowerCase ? word : word.toLowerCase();

@@ -1461,7 +1461,7 @@ function generateOneofProperty(
   const unionType = joinCode(
     fields.flatMap((f) => {
       const fieldInfo = sourceInfo.lookup(Fields.message.field, f.index);
-      let fieldName = maybeSnakeToCamel(f.field.name, options);
+      let fieldName = maybeSnakeToCamel(f.field.name, options, options.nestJs.length > 0 && !options.useJsonName);
       let typeName = toTypeName(ctx, messageDesc, f.field);
       let valueName = oneofValueName(fieldName, options);
       let fieldComments: Code[] = [];
@@ -2128,7 +2128,11 @@ function generateEncode(ctx: Context, fullName: string, messageDesc: DescriptorP
         chunks.push(code`switch (${oneofNameWithMessage}?.$case) {`);
         for (const oneOfField of oneOfFieldsDict[field.oneofIndex]) {
           const writeSnippet = getEncodeWriteSnippet(ctx, oneOfField);
-          const oneOfFieldName = maybeSnakeToCamel(oneOfField.name, ctx.options);
+          const oneOfFieldName = maybeSnakeToCamel(
+            oneOfField.name,
+            ctx.options,
+            options.nestJs.length > 0 && !options.useJsonName,
+          );
           const valueName = oneofValueName(oneOfFieldName, ctx.options);
           chunks.push(code`case "${oneOfFieldName}":
             ${writeSnippet(`${oneofNameWithMessage}.${valueName}`)};

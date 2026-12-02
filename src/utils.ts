@@ -236,12 +236,12 @@ export function getFieldJsonName(
 
 export function getFieldName(
   field: Pick<FieldDescriptorProto, "name" | "jsonName">,
-  options: Pick<Options, "snakeToCamel" | "useJsonName">,
+  options: Pick<Options, "snakeToCamel" | "useJsonName" | "nestJs">,
 ): string {
   if (options.useJsonName) {
     return field.jsonName;
   }
-  return maybeSnakeToCamel(field.name, options);
+  return maybeSnakeToCamel(field.name, options, options.nestJs.length > 0);
 }
 
 /**

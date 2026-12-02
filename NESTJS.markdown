@@ -8,6 +8,8 @@ To generate `.ts` files for your `.proto` files you can use the `--ts_proto_opt=
 
 ### Naming convention
 
+NestJS message fields preserve underscores before digits to match proto-loader. For example, `message_test_30_100` generates `messageTest_30_100`, not `messageTest30100`. This also applies to `nestJs=client` and `nestJs=server`; existing consumers of numeric field names must update their property accesses when regenerating. `useJsonName=true` and disabled key conversion (`snakeToCamel=false` or `snakeToCamel=json`) still override this naming behavior. JSON wire names and service-method names are unchanged.
+
 For each service in your `.proto` file we generate two TypeScript interfaces: one to implement in your NestJS _controller_, and another one for the _client_ code.
 
 If a project only needs one side of the service, use `nestJs=client` or `nestJs=server` to generate only the client or the controller output (see [supported options](#supported-options) below).

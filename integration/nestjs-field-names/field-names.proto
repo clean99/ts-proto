@@ -1,0 +1,11 @@
+syntax = "proto3";
+package hello;
+
+service HelloService {
+  rpc TestUnary (TestUnaryMessage) returns (TestUnaryMessage);
+}
+
+message TestUnaryMessage {
+  string message_test_30_100 = 1;
+  string message_test = 2;
+}
